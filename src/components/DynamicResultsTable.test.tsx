@@ -26,12 +26,44 @@ it("renders dynamic columns and formatted row values", () => {
 
   const table = within(screen.getByRole("table", { name: "Execution results" }));
   expect(table.getAllByRole("columnheader").map((header) => header.textContent))
-    .toEqual(["Title", "Price", "In Stock"]);
+    .toEqual(["Title", "Price", "In Stock", "Details"]);
   expect(table.getByRole("cell", { name: "16.99" })).toBeInTheDocument();
   expect(table.getByRole("cell", { name: "Yes" })).toBeInTheDocument();
   expect(table.getByRole("cell", { name: "No" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+});
+
+it("keeps extra fields out of the overview and reveals full values one row at a time", async () => {
+  const user = userEvent.setup();
+  render(
+    <DynamicResultsTable
+      columns={[...columns, { description: "Edition.notes", type: "string" }]}
+      rows={[
+        { Title: "Atomic Habits", "Edition.notes": "First edition" },
+        { Title: "The Hobbit", "Edition.notes": "Illustrated edition" },
+      ]}
+      start={0}
+      pageSize={20}
+      total={2}
+      onPageChange={vi.fn()}
+    />,
+  );
+
+  expect(screen.queryByRole("columnheader", { name: "Edition.notes" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Show details for result 1" }));
+  expect(screen.getByText("First edition")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Show details for result 2" }));
+  expect(screen.queryByText("First edition")).not.toBeInTheDocument();
+  expect(screen.getByText("Illustrated edition")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Hide details for result 2" }));
+
+  await user.click(screen.getByText("Choose columns"));
+  await user.click(screen.getByRole("checkbox", { name: "Edition.notes" }));
+  expect(screen.getByRole("columnheader", { name: "Edition.notes" })).toBeVisible();
+  expect(screen.getByRole("cell", { name: "Illustrated edition" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Reset columns" }));
+  expect(screen.queryByRole("columnheader", { name: "Edition.notes" })).not.toBeInTheDocument();
 });
 
 it("requests the next and previous start points", async () => {
@@ -49,6 +81,9 @@ it("requests the next and previous start points", async () => {
     />,
   );
 
+  await user.click(screen.getByText("Choose columns"));
+  await user.click(screen.getByRole("checkbox", { name: "Price" }));
+  await user.click(screen.getByRole("button", { name: "Show details for result 1" }));
   await user.click(screen.getByRole("button", { name: "Next" }));
   expect(onPageChange).toHaveBeenCalledWith(20);
 
@@ -64,6 +99,8 @@ it("requests the next and previous start points", async () => {
   );
 
   expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: "Price" })).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Show details for result 21" })).toHaveAttribute("aria-expanded", "false");
   await user.click(screen.getByRole("button", { name: "Previous" }));
   expect(onPageChange).toHaveBeenCalledWith(0);
 });

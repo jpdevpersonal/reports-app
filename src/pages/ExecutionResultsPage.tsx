@@ -75,6 +75,7 @@ function normalizeExecutionReport(payload: ExecutionReportPayload): NormalizedEx
 export default function ExecutionResultsPage() {
   const { id } = useParams<{ id: string }>();
   const [start, setStart] = useState(0);
+  const [pageSize, setPageSize] = useState(EXECUTION_RESULTS_PAGE_SIZE);
   const [title, setTitle] = useState("Report Name");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -117,7 +118,7 @@ export default function ExecutionResultsPage() {
     getExecutionResults({
       reportId: id,
       start,
-      limit: EXECUTION_RESULTS_PAGE_SIZE,
+      limit: pageSize,
       signal: controller.signal,
     })
       .then((payload) => {
@@ -133,23 +134,28 @@ export default function ExecutionResultsPage() {
       });
 
     return () => controller.abort();
-  }, [id, start]);
+  }, [id, start, pageSize]);
 
   return (
     <PageLayout>
       <h1>{title}</h1>
       {loading && <p role="status">Loading execution results...</p>}
       {error && <p role="alert">{error}</p>}
-      {!loading && !error && (
+      <div hidden={loading || Boolean(error)}>
         <DynamicResultsTable
+          key={id}
           columns={result.columns}
           rows={result.rows}
           start={start}
-          pageSize={EXECUTION_RESULTS_PAGE_SIZE}
+          pageSize={pageSize}
           total={result.total}
           onPageChange={setStart}
+          onPageSizeChange={(size) => {
+            setStart(0);
+            setPageSize(size);
+          }}
         />
-      )}
+      </div>
     </PageLayout>
   );
 }
