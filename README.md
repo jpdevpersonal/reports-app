@@ -70,7 +70,9 @@ Here's how the pieces fit together:
    TanStack knows the total and controls Previous and Next, but does not slice
    the results again. A new page index becomes the next API offset.
 5. [DynamicResultsTable.scss](src/components/DynamicResultsTable.scss) keeps
-   the overview within the available width. The detail grid wraps long text
+   the overview within the available width. It uses
+   [NotGovUK-inspired styling](https://not-gov.uk/components/table) without
+   replacing the TanStack table. The detail grid wraps long text
    instead of truncating it. Vertical page scrolling can still be necessary
    when many rows are visible or a record contains long values.
 

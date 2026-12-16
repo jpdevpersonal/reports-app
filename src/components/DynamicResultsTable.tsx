@@ -139,7 +139,7 @@ export function DynamicResultsTable({
     <div className="dynamic-results">
       <div className="dynamic-results-options">
         {onPageSizeChange && (
-          <label>
+          <label className="dynamic-results-page-size">
             Rows per page{" "}
             <select
               value={pageSize}
@@ -214,7 +214,14 @@ export function DynamicResultsTable({
             <Fragment key={row.id}>
               <tr>
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id}>
+                  <td
+                    key={cell.id}
+                    className={
+                      cell.column.id === "details"
+                        ? "dynamic-results-action-cell"
+                        : undefined
+                    }
+                  >
                     {cell.column.id === "details" ? (
                       flexRender(cell.column.columnDef.cell, cell.getContext())
                     ) : (
