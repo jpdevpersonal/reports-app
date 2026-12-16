@@ -46,7 +46,7 @@ Select **Show** to read every field, including hidden columns and values
 shortened in the overview. Opening another result closes the previous one.
 For a shorter screen, choose 5 or 10 **Rows per page** instead of the default 20.
 
-[TanStack Table](https://tanstack.com/table/v8/docs/guide/tables) is headless:
+[TanStack Table v9](https://tanstack.com/table/latest/docs) is headless:
 it supplies the table model and feature state, not the markup or styling.
 Here's how the pieces fit together:
 
@@ -57,15 +57,16 @@ Here's how the pieces fit together:
 2. [DynamicResultsTable.tsx](src/components/DynamicResultsTable.tsx) maps the
    result schema to TanStack column definitions. Each `accessorFn` reads the
    literal field name from the row, so a period in a name is not treated as a
-   nested path. `getCoreRowModel()` wraps the fetched rows in row and cell
-   objects; `flexRender()` renders their headers and cells as native HTML.
-3. [Column visibility](https://tanstack.com/table/v8/docs/guide/column-visibility)
+   nested path. `tableFeatures()` registers visibility, expansion and pagination.
+   `useTable()` supplies the core row model automatically and subscribes React
+   to feature state changes. `flexRender()` renders headers and cells.
+3. Column visibility
    is a map keyed by column ID. User choices override the responsive defaults
    and survive page changes. The grid renders only `getVisibleCells()`. The
-   [expansion](https://tanstack.com/table/v8/docs/guide/expanding) map holds at
+   expansion map holds at
    most one row ID, and the details read all fields from `row.original`,
    independently of which overview columns are visible.
-4. With [manual pagination](https://tanstack.com/table/v8/docs/guide/pagination),
+4. With manual pagination,
    TanStack knows the total and controls Previous and Next, but does not slice
    the results again. A new page index becomes the next API offset.
 5. [DynamicResultsTable.scss](src/components/DynamicResultsTable.scss) keeps

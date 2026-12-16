@@ -3,14 +3,23 @@ import "./DynamicResultsTable.scss";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   flexRender,
-  getCoreRowModel,
-  useReactTable,
+  columnVisibilityFeature,
+  rowExpandingFeature,
+  rowPaginationFeature,
+  tableFeatures,
+  useTable,
   type ColumnDef,
-  type VisibilityState,
+  type ColumnVisibilityState,
 } from "@tanstack/react-table";
 import type { ExecutionColumn } from "../types/report";
 
 type ResultRow = Record<string, unknown>;
+const features = tableFeatures({
+  columnVisibilityFeature,
+  rowExpandingFeature,
+  rowPaginationFeature,
+});
+type ResultColumn = ColumnDef<typeof features, ResultRow>;
 
 export interface DynamicResultsTableProps {
   columns: ExecutionColumn[];
@@ -43,9 +52,8 @@ export function DynamicResultsTable({
   onPageSizeChange,
 }: DynamicResultsTableProps) {
   const [narrow, setNarrow] = useState(false);
-  const [visibilityChoices, setVisibilityChoices] = useState<VisibilityState>(
-    {},
-  );
+  const [visibilityChoices, setVisibilityChoices] =
+    useState<ColumnVisibilityState>({});
 
   useEffect(() => {
     const query = window.matchMedia?.("(max-width: 600px)");
@@ -56,10 +64,10 @@ export function DynamicResultsTable({
     return () => query.removeEventListener("change", update);
   }, []);
 
-  const definitions = useMemo<ColumnDef<ResultRow>[]>(
+  const definitions = useMemo<ResultColumn[]>(
     () => [
       ...columns.map(
-        (column, index): ColumnDef<ResultRow> => ({
+        (column, index): ResultColumn => ({
           id: `field:${column.description}`,
           header: column.description,
           accessorFn: (row) => row[column.description],
@@ -100,11 +108,11 @@ export function DynamicResultsTable({
   );
 
   const pagination = { pageIndex: Math.floor(start / pageSize), pageSize };
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: rows,
     columns: definitions,
     state: { columnVisibility, pagination },
-    getCoreRowModel: getCoreRowModel(),
     getRowId: (_row, index) => String(start + index),
     getRowCanExpand: () => true,
     manualPagination: true,
@@ -115,9 +123,10 @@ export function DynamicResultsTable({
     },
   });
 
+  const { resetExpanded } = table;
   useEffect(() => {
-    table.resetExpanded();
-  }, [start, pageSize, table]);
+    resetExpanded();
+  }, [start, pageSize, resetExpanded]);
 
   if (columns.length === 0) return <p>No result columns available.</p>;
 
