@@ -1,6 +1,14 @@
 import "./DynamicResultsTable.scss";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   flexRender,
   columnResizingFeature,
@@ -59,6 +67,12 @@ export function DynamicResultsTable({
   onPageSizeChange,
 }: DynamicResultsTableProps) {
   const tableRef = useRef<HTMLTableElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogTitleId = useId();
+  const [selectedCell, setSelectedCell] = useState<{
+    label: string;
+    value: ReactNode;
+  } | null>(null);
   const [narrow, setNarrow] = useState(false);
   const [visibilityChoices, setVisibilityChoices] =
     useState<ColumnVisibilityState>({});
@@ -71,6 +85,12 @@ export function DynamicResultsTable({
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+
+  useEffect(() => {
+    if (selectedCell && dialogRef.current && !dialogRef.current.open) {
+      dialogRef.current.showModal();
+    }
+  }, [selectedCell]);
 
   const definitions = useMemo<ResultColumn[]>(
     () => [
@@ -306,18 +326,33 @@ export function DynamicResultsTable({
                       className={
                         cell.column.id === "details"
                           ? "dynamic-results-action-cell"
-                          : undefined
+                          : "dynamic-results-value-cell"
                       }
                     >
                       {cell.column.id === "details" ? (
                         flexRender(cell.column.columnDef.cell, cell.getContext())
                       ) : (
-                        <span className="dynamic-results-preview">
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
-                        </span>
+                        <button
+                          type="button"
+                          className="dynamic-results-cell-button"
+                          aria-haspopup="dialog"
+                          onClick={() =>
+                            setSelectedCell({
+                              label: String(cell.column.columnDef.header),
+                              value: flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext(),
+                              ),
+                            })
+                          }
+                        >
+                          <span className="dynamic-results-preview">
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext(),
+                            )}
+                          </span>
+                        </button>
                       )}
                     </td>
                   ))}
@@ -346,6 +381,29 @@ export function DynamicResultsTable({
           </tbody>
         </table>
       </div>
+
+      <dialog
+        ref={dialogRef}
+        className="dynamic-results-dialog"
+        aria-labelledby={dialogTitleId}
+        onClose={() => setSelectedCell(null)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            dialogRef.current?.close();
+          }
+        }}
+      >
+        {selectedCell && (
+          <>
+            <h2 id={dialogTitleId}>{selectedCell.label}</h2>
+            <div className="dynamic-results-dialog-value">{selectedCell.value}</div>
+            <button type="button" onClick={() => dialogRef.current?.close()}>
+              Close
+            </button>
+          </>
+        )}
+      </dialog>
 
       <nav
         className="dynamic-results-pagination"

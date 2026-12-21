@@ -136,3 +136,49 @@ it("resizes columns with keyboard and mouse and restores the responsive layout",
   expect(firstColumn).not.toHaveStyle({ width: "190px" });
   expect(screen.queryByRole("button", { name: "Reset column widths" })).not.toBeInTheDocument();
 });
+
+it("opens the selected cell's full formatted value and closes the dialog", async () => {
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) { this.setAttribute("open", ""); },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.removeAttribute("open");
+      this.dispatchEvent(new Event("close"));
+    },
+  });
+
+  try {
+    const user = userEvent.setup();
+    const title = "A long title that might be truncated in the table";
+    render(
+      <DynamicResultsTable
+        columns={columns}
+        rows={[{ Title: title, Price: 16.99, "In Stock": false }]}
+        start={0}
+        pageSize={20}
+        total={1}
+        onPageChange={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: title }));
+    let dialog = screen.getByRole("dialog", { name: "Title" });
+    expect(within(dialog).getByText(title)).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    const stock = screen.getByRole("button", { name: "No" });
+    stock.focus();
+    await user.keyboard("{Enter}");
+    dialog = screen.getByRole("dialog", { name: "In Stock" });
+    expect(within(dialog).getByText("No")).toBeVisible();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  } finally {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+  }
+});

@@ -44,6 +44,8 @@ or less). Open **Choose columns** to change the overview, or **Reset columns**
 to restore the defaults. The first field stays visible to identify each row.
 Select **Show** to read every field, including hidden columns and values
 shortened in the overview. Opening another result closes the previous one.
+Select a value in the overview to read it in a dialog; use **Close** or Escape
+to return to the table.
 For a shorter screen, choose 5 or 10 **Rows per page** instead of the default 20.
 Drag a divider in a column heading to resize it, or focus the divider and use
 the left and right arrow keys. **Reset column widths** restores the responsive

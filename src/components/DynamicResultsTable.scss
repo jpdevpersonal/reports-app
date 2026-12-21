@@ -178,6 +178,25 @@
     width: 4.75rem;
   }
 
+  .dynamic-results-value-cell {
+    padding: 0;
+  }
+
+  .dynamic-results-cell-button {
+    display: block;
+    width: 100%;
+    min-height: 34px;
+    padding: 5px 10px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+
+    &:hover {
+      background: var(--results-muted);
+      text-decoration: underline;
+    }
+  }
+
   th:last-child,
   .dynamic-results-action-cell {
     text-align: center;
@@ -237,6 +256,48 @@
 
   tbody tr:not(.dynamic-results-detail):has(button[aria-expanded="true"]),
   tbody tr:not(.dynamic-results-detail):focus-within {
+    background: var(--results-muted);
+  }
+}
+
+.dynamic-results-dialog {
+  width: min(36rem, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 24px;
+  border: 2px solid var(--results-text);
+  background: var(--results-surface);
+  color: var(--results-text);
+  overflow: hidden;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: rgb(11 12 12 / 65%);
+  }
+
+  h2 {
+    flex-shrink: 0;
+    margin: 0 0 16px;
+    font-size: 1.25rem;
+  }
+
+  .dynamic-results-dialog-value {
+    min-height: 0;
+    margin-bottom: 24px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  button {
+    align-self: flex-end;
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--results-secondary);
     background: var(--results-muted);
   }
 }
