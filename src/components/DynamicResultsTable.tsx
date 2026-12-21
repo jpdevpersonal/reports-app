@@ -1,25 +1,32 @@
 import "./DynamicResultsTable.scss";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   flexRender,
+  columnResizingFeature,
+  columnSizingFeature,
   columnVisibilityFeature,
   rowExpandingFeature,
   rowPaginationFeature,
   tableFeatures,
   useTable,
   type ColumnDef,
+  type ColumnSizingState,
   type ColumnVisibilityState,
 } from "@tanstack/react-table";
 import type { ExecutionColumn } from "../types/report";
 
 type ResultRow = Record<string, unknown>;
 const features = tableFeatures({
+  columnSizingFeature,
+  columnResizingFeature,
   columnVisibilityFeature,
   rowExpandingFeature,
   rowPaginationFeature,
 });
 type ResultColumn = ColumnDef<typeof features, ResultRow>;
+const MIN_COLUMN_WIDTH = 60;
+const MAX_COLUMN_WIDTH = 1000;
 
 export interface DynamicResultsTableProps {
   columns: ExecutionColumn[];
@@ -51,6 +58,7 @@ export function DynamicResultsTable({
   onPageChange,
   onPageSizeChange,
 }: DynamicResultsTableProps) {
+  const tableRef = useRef<HTMLTableElement>(null);
   const [narrow, setNarrow] = useState(false);
   const [visibilityChoices, setVisibilityChoices] =
     useState<ColumnVisibilityState>({});
@@ -79,6 +87,8 @@ export function DynamicResultsTable({
         id: "details",
         header: "Details",
         enableHiding: false,
+        enableResizing: false,
+        size: 76,
         cell: ({ row, table }) => (
           <button
             type="button"
@@ -113,6 +123,8 @@ export function DynamicResultsTable({
     data: rows,
     columns: definitions,
     state: { columnVisibility, pagination },
+    defaultColumn: { minSize: MIN_COLUMN_WIDTH, maxSize: MAX_COLUMN_WIDTH },
+    columnResizeMode: "onChange",
     getRowId: (_row, index) => String(start + index),
     getRowCanExpand: () => true,
     manualPagination: true,
@@ -134,6 +146,19 @@ export function DynamicResultsTable({
   const configurableColumns = table
     .getAllLeafColumns()
     .filter((column) => column.getCanHide());
+  const hasColumnSizes = Object.keys(table.state.columnSizing).length > 0;
+
+  function getCurrentSizes(): ColumnSizingState {
+    const sizes: ColumnSizingState = { ...table.state.columnSizing };
+    tableRef.current
+      ?.querySelectorAll<HTMLTableCellElement>("th[data-column-id]")
+      .forEach((header) => {
+        const id = header.dataset.columnId;
+        const width = header.getBoundingClientRect().width;
+        if (id && width > 0) sizes[id] = width;
+      });
+    return sizes;
+  }
 
   return (
     <div className="dynamic-results">
@@ -183,81 +208,144 @@ export function DynamicResultsTable({
             </fieldset>
           </details>
         )}
+        {hasColumnSizes && (
+          <button
+            type="button"
+            className="dynamic-results-reset-widths"
+            onClick={() => table.resetColumnSizing(true)}
+          >
+            Reset column widths
+          </button>
+        )}
       </div>
-      <table className="dynamic-results-table" aria-label="Execution results">
-        <colgroup>
-          {table.getVisibleLeafColumns().map((column) => (
-            <col
-              key={column.id}
-              className={
-                column.id === "details" ? "dynamic-results-action" : undefined
-              }
-            />
-          ))}
-        </colgroup>
-        <thead>
-          {table.getHeaderGroups().map((group) => (
-            <tr key={group.id}>
-              {group.headers.map((header) => (
-                <th scope="col" key={header.id}>
-                  {flexRender(
-                    header.column.columnDef.header,
-                    header.getContext(),
-                  )}
-                </th>
-              ))}
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {table.getRowModel().rows.map((row) => (
-            <Fragment key={row.id}>
-              <tr>
-                {row.getVisibleCells().map((cell) => (
-                  <td
-                    key={cell.id}
-                    className={
-                      cell.column.id === "details"
-                        ? "dynamic-results-action-cell"
-                        : undefined
-                    }
+      <div
+        className="dynamic-results-scroll"
+        role="region"
+        aria-label="Execution results table"
+        tabIndex={0}
+      >
+        <table
+          ref={tableRef}
+          className="dynamic-results-table"
+          aria-label="Execution results"
+          style={hasColumnSizes ? { width: table.getTotalSize() } : undefined}
+        >
+          <colgroup>
+            {table.getVisibleLeafColumns().map((column) => (
+              <col
+                key={column.id}
+                style={hasColumnSizes ? { width: column.getSize() } : undefined}
+                className={
+                  column.id === "details" ? "dynamic-results-action" : undefined
+                }
+              />
+            ))}
+          </colgroup>
+          <thead>
+            {table.getHeaderGroups().map((group) => (
+              <tr key={group.id}>
+                {group.headers.map((header) => (
+                  <th
+                    scope="col"
+                    key={header.id}
+                    data-column-id={header.column.id}
                   >
-                    {cell.column.id === "details" ? (
-                      flexRender(cell.column.columnDef.cell, cell.getContext())
-                    ) : (
-                      <span className="dynamic-results-preview">
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </span>
+                    {flexRender(
+                      header.column.columnDef.header,
+                      header.getContext(),
                     )}
-                  </td>
+                    {header.column.getCanResize() && (
+                      <button
+                        type="button"
+                        className="dynamic-results-resize"
+                        aria-label={`Resize ${String(header.column.columnDef.header)} column; use left and right arrow keys`}
+                        onMouseDown={(event) => {
+                          if (event.button !== 0) return;
+                          if (!hasColumnSizes) {
+                            table.setColumnSizing(getCurrentSizes());
+                          }
+                          header.getResizeHandler()(event);
+                        }}
+                        onTouchStart={(event) => {
+                          if (!hasColumnSizes) {
+                            table.setColumnSizing(getCurrentSizes());
+                          }
+                          header.getResizeHandler()(event);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+                            return;
+                          }
+                          event.preventDefault();
+                          const sizes = getCurrentSizes();
+                          const current =
+                            sizes[header.column.id] ?? header.column.getSize();
+                          sizes[header.column.id] = Math.max(
+                            MIN_COLUMN_WIDTH,
+                            Math.min(
+                              MAX_COLUMN_WIDTH,
+                              current + (event.key === "ArrowRight" ? 10 : -10),
+                            ),
+                          );
+                          table.setColumnSizing(sizes);
+                        }}
+                      />
+                    )}
+                  </th>
                 ))}
               </tr>
-              {row.getIsExpanded() && (
-                <tr className="dynamic-results-detail">
-                  <td colSpan={row.getVisibleCells().length}>
-                    <dl>
-                      {columns.map((column) => (
-                        <div key={column.description}>
-                          <dt>{column.description}</dt>
-                          <dd>
-                            {formatValue(
-                              row.original[column.description],
-                              column.type,
-                            )}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </td>
+            ))}
+          </thead>
+          <tbody>
+            {table.getRowModel().rows.map((row) => (
+              <Fragment key={row.id}>
+                <tr>
+                  {row.getVisibleCells().map((cell) => (
+                    <td
+                      key={cell.id}
+                      className={
+                        cell.column.id === "details"
+                          ? "dynamic-results-action-cell"
+                          : undefined
+                      }
+                    >
+                      {cell.column.id === "details" ? (
+                        flexRender(cell.column.columnDef.cell, cell.getContext())
+                      ) : (
+                        <span className="dynamic-results-preview">
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </span>
+                      )}
+                    </td>
+                  ))}
                 </tr>
-              )}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
+                {row.getIsExpanded() && (
+                  <tr className="dynamic-results-detail">
+                    <td colSpan={row.getVisibleCells().length}>
+                      <dl>
+                        {columns.map((column) => (
+                          <div key={column.description}>
+                            <dt>{column.description}</dt>
+                            <dd>
+                              {formatValue(
+                                row.original[column.description],
+                                column.type,
+                              )}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <nav
         className="dynamic-results-pagination"

@@ -45,6 +45,10 @@ to restore the defaults. The first field stays visible to identify each row.
 Select **Show** to read every field, including hidden columns and values
 shortened in the overview. Opening another result closes the previous one.
 For a shorter screen, choose 5 or 10 **Rows per page** instead of the default 20.
+Drag a divider in a column heading to resize it, or focus the divider and use
+the left and right arrow keys. **Reset column widths** restores the responsive
+layout. The table scrolls horizontally if resized columns exceed the available
+width; column widths remain in place when changing pages.
 
 [TanStack Table v9](https://tanstack.com/table/latest/docs) is headless:
 it supplies the table model and feature state, not the markup or styling.
@@ -57,7 +61,8 @@ Here's how the pieces fit together:
 2. [DynamicResultsTable.tsx](src/components/DynamicResultsTable.tsx) maps the
    result schema to TanStack column definitions. Each `accessorFn` reads the
    literal field name from the row, so a period in a name is not treated as a
-   nested path. `tableFeatures()` registers visibility, expansion and pagination.
+   nested path. `tableFeatures()` registers visibility, expansion, pagination,
+   column sizing and resizing.
    `useTable()` supplies the core row model automatically and subscribes React
    to feature state changes. `flexRender()` renders headers and cells.
 3. Column visibility

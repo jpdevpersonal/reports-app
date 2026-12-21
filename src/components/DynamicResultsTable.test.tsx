@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DynamicResultsTable from "./DynamicResultsTable";
 
@@ -103,4 +103,36 @@ it("requests the next and previous start points", async () => {
   expect(screen.getByRole("button", { name: "Show details for result 21" })).toHaveAttribute("aria-expanded", "false");
   await user.click(screen.getByRole("button", { name: "Previous" }));
   expect(onPageChange).toHaveBeenCalledWith(0);
+});
+
+it("resizes columns with keyboard and mouse and restores the responsive layout", async () => {
+  const user = userEvent.setup();
+  render(
+    <DynamicResultsTable
+      columns={columns}
+      rows={[{ Title: "Atomic Habits", Price: 16.99 }]}
+      start={0}
+      pageSize={20}
+      total={1}
+      onPageChange={vi.fn()}
+    />,
+  );
+  const table = screen.getByRole("table", { name: "Execution results" });
+  const firstColumn = table.querySelector("col");
+  const handle = screen.getByRole("button", { name: /Resize Title column/ });
+
+  handle.focus();
+  await user.keyboard("{ArrowRight}");
+  expect(firstColumn).toHaveStyle({ width: "160px" });
+  await user.keyboard("{ArrowLeft}");
+  expect(firstColumn).toHaveStyle({ width: "150px" });
+
+  fireEvent.mouseDown(handle, { clientX: 100 });
+  fireEvent.mouseMove(document, { clientX: 140 });
+  fireEvent.mouseUp(document, { clientX: 140 });
+  expect(firstColumn).toHaveStyle({ width: "190px" });
+
+  await user.click(screen.getByRole("button", { name: "Reset column widths" }));
+  expect(firstColumn).not.toHaveStyle({ width: "190px" });
+  expect(screen.queryByRole("button", { name: "Reset column widths" })).not.toBeInTheDocument();
 });
