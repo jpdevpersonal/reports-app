@@ -1,3 +1,7 @@
+> This walkthrough describes the original hand-rendered results table. For the
+> current implementation and code walkthrough, see
+> [Dynamic Search results](README.md#dynamic-search-results).
+
 # 1. Overall architecture
 
 When a user clicks a report, the following happens:

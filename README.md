@@ -28,7 +28,7 @@ npm run preview
 ## How it works
 
 - `/` displays reports in a table with title, category, date and summary columns. Enter a report name above the table and select Search (or press Enter) to filter locally by case-insensitive partial title. An empty search shows all reports. The table scrolls horizontally on narrow screens.
-- `/reports/:id` reads the matching report definition from local JSON and renders editable fields based on each field's `dataType`, without an API request. Unknown IDs show "Report not found".
+- `/reports/:id` loads a page of execution results. The mock API currently serves the same book dataset for every report.
 - [src/api/reports.ts](src/api/reports.ts) exposes the typed `getReports` function.
 - [src/api/client.ts](src/api/client.ts) configures the shared Axios client.
 - [src/data/reports.json](src/data/reports.json) contains the example data.
@@ -37,7 +37,53 @@ npm run preview
 Loading, empty and error states are included. Tests cover the API service,
 failed requests, cancellation, navigation, dynamic report fields and direct report-page access.
 
-## JSON-driven report components
+## Dynamic Search results
+
+The overview starts with three data columns (one at viewport widths of 600 px
+or less). Open **Choose columns** to change the overview, or **Reset columns**
+to restore the defaults. The first field stays visible to identify each row.
+Select **Show** to read every field, including hidden columns and values
+shortened in the overview. Opening another result closes the previous one.
+Select a value in the overview to read it in a dialog; use **Close** or Escape
+to return to the table.
+For a shorter screen, choose 5 or 10 **Rows per page** instead of the default 20.
+Drag a divider in a column heading to resize it, or focus the divider and use
+the left and right arrow keys. **Reset column widths** restores the responsive
+layout. The table scrolls horizontally if resized columns exceed the available
+width; column widths remain in place when changing pages.
+
+[TanStack Table v9](https://tanstack.com/table/latest/docs) is headless:
+it supplies the table model and feature state, not the markup or styling.
+Here's how the pieces fit together:
+
+1. [ExecutionResultsPage.tsx](src/pages/ExecutionResultsPage.tsx) fetches
+   `start` and `limit` from the API and normalizes the response into column
+   definitions, row objects and a total. A different page size starts at the
+   first result.
+2. [DynamicResultsTable.tsx](src/components/DynamicResultsTable.tsx) maps the
+   result schema to TanStack column definitions. Each `accessorFn` reads the
+   literal field name from the row, so a period in a name is not treated as a
+   nested path. `tableFeatures()` registers visibility, expansion, pagination,
+   column sizing and resizing.
+   `useTable()` supplies the core row model automatically and subscribes React
+   to feature state changes. `flexRender()` renders headers and cells.
+3. Column visibility
+   is a map keyed by column ID. User choices override the responsive defaults
+   and survive page changes. The grid renders only `getVisibleCells()`. The
+   expansion map holds at
+   most one row ID, and the details read all fields from `row.original`,
+   independently of which overview columns are visible.
+4. With manual pagination,
+   TanStack knows the total and controls Previous and Next, but does not slice
+   the results again. A new page index becomes the next API offset.
+5. [DynamicResultsTable.scss](src/components/DynamicResultsTable.scss) keeps
+   the overview within the available width. It uses
+   [NotGovUK-inspired styling](https://not-gov.uk/components/table) without
+   replacing the TanStack table. The detail grid wraps long text
+   instead of truncating it. Vertical page scrolling can still be necessary
+   when many rows are visible or a record contains long values.
+
+## JSON-driven report components (legacy)
 
 [src/pages/ReportPage.tsx](src/pages/ReportPage.tsx) imports
 [src/data/reportDefinitions.json](src/data/reportDefinitions.json). This mock file

@@ -3,10 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import DynamicResultsTable from "../components/DynamicResultsTable";
-import {
-  getExecutionResults,
-  getReports,
-} from "../api/reports";
+import { getExecutionResults, getReports } from "../api/reports";
 import { EXECUTION_RESULTS_PAGE_SIZE } from "../api/constants";
 import PageLayout from "../layouts/PageLayout";
 import type {
@@ -22,7 +19,9 @@ interface NormalizedExecutionReport {
   total: number;
 }
 
-function normalizeExecutionReport(payload: ExecutionReportPayload): NormalizedExecutionReport {
+function normalizeExecutionReport(
+  payload: ExecutionReportPayload,
+): NormalizedExecutionReport {
   const report = payload.executionReport;
   if (!report) return { columns: [], rows: [], total: 0 };
 
@@ -38,7 +37,10 @@ function normalizeExecutionReport(payload: ExecutionReportPayload): NormalizedEx
     if (sourceColumns) {
       return sourceColumns.reduce<Record<string, unknown>>((row, column) => {
         const description =
-          column.Description ?? column.description ?? column.Name ?? column.name;
+          column.Description ??
+          column.description ??
+          column.Name ??
+          column.name;
         if (description) row[description] = column.Value ?? column.value;
         return row;
       }, {});
@@ -59,7 +61,10 @@ function normalizeExecutionReport(payload: ExecutionReportPayload): NormalizedEx
     if (sourceColumns) {
       sourceColumns.forEach((column: ExecutionColumnSource) => {
         const description =
-          column.Description ?? column.description ?? column.Name ?? column.name;
+          column.Description ??
+          column.description ??
+          column.Name ??
+          column.name;
         const type = column.Type ?? column.type;
         if (description && type) {
           columns.push({ description, type });
@@ -75,6 +80,7 @@ function normalizeExecutionReport(payload: ExecutionReportPayload): NormalizedEx
 export default function ExecutionResultsPage() {
   const { id } = useParams<{ id: string }>();
   const [start, setStart] = useState(0);
+  const [pageSize, setPageSize] = useState(EXECUTION_RESULTS_PAGE_SIZE);
   const [title, setTitle] = useState("Report Name");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -117,7 +123,7 @@ export default function ExecutionResultsPage() {
     getExecutionResults({
       reportId: id,
       start,
-      limit: EXECUTION_RESULTS_PAGE_SIZE,
+      limit: pageSize,
       signal: controller.signal,
     })
       .then((payload) => {
@@ -133,23 +139,28 @@ export default function ExecutionResultsPage() {
       });
 
     return () => controller.abort();
-  }, [id, start]);
+  }, [id, start, pageSize]);
 
   return (
     <PageLayout>
       <h1>{title}</h1>
       {loading && <p role="status">Loading execution results...</p>}
       {error && <p role="alert">{error}</p>}
-      {!loading && !error && (
+      <div hidden={loading || Boolean(error)}>
         <DynamicResultsTable
+          key={id}
           columns={result.columns}
           rows={result.rows}
           start={start}
-          pageSize={EXECUTION_RESULTS_PAGE_SIZE}
+          pageSize={pageSize}
           total={result.total}
           onPageChange={setStart}
+          onPageSizeChange={(size) => {
+            setStart(0);
+            setPageSize(size);
+          }}
         />
-      )}
+      </div>
     </PageLayout>
   );
 }
