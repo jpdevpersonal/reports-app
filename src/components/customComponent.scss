@@ -12,4 +12,9 @@
     border: 1px solid #526074;
     border-radius: 4px;
   }
+
+  input[aria-invalid="true"] {
+    border-color: #b91c1c;
+    background: #fef2f2;
+  }
 }

@@ -91,7 +91,7 @@ describe("ReportsListPage with a mocked hook", () => {
       expect(row.getByRole("rowheader")).toHaveTextContent(report.title);
       expect(row.getByRole("link", { name: report.title })).toHaveAttribute(
         "href",
-        `/reports/${report.id}`,
+        `/reports/${report.id}/input`,
       );
       expect(
         row.getByRole("cell", { name: report.category }),

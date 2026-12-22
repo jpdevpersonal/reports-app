@@ -22,7 +22,7 @@ function renderApp(path = "/") {
   );
 }
 
-it("loads the report table and opens execution results when a title is clicked", async () => {
+it("loads the report table and opens InputPage when a title is clicked", async () => {
   const user = userEvent.setup();
   renderApp();
   expect(screen.getByRole("status")).toHaveTextContent("Loading reports");
@@ -47,16 +47,32 @@ it("loads the report table and opens execution results when a title is clicked",
   expect(screen.getAllByRole("link")).toHaveLength(reports.length);
   await user.click(reportLink);
   expect(
-    await screen.findByRole("heading", { name: "Monthly sales" }),
+    await screen.findByRole("heading", { name: "InputPage" }),
   ).toBeInTheDocument();
-  expect(
-    await screen.findByRole("table", { name: "Execution results" }),
-  ).toBeInTheDocument();
+  expect(screen.getAllByRole("textbox")).toHaveLength(3);
+  expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
   expect(mock.history.get.map((request) => request.url)).toEqual([
     "/reports",
-    "/reports",
-    "/reports/1/results",
   ]);
+});
+
+it("requests results only after successful input validation", async () => {
+  const user = userEvent.setup();
+  renderApp("/reports/2/input");
+  await user.click(screen.getByRole("button", { name: "Submit" }));
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "At least two fields must contain more than 5 characters",
+  );
+  expect(mock.history.get).toHaveLength(0);
+  expect(mock.history.post).toHaveLength(0);
+  await user.type(screen.getByRole("textbox", { name: "Field 1" }), "abcdef");
+  await user.type(screen.getByRole("textbox", { name: "Field 3" }), "ghijkl");
+  await user.click(screen.getByRole("button", { name: "Submit" }));
+  expect(await screen.findByRole("table", { name: "Execution results" })).toBeInTheDocument();
+  expect(mock.history.get.map((request) => request.url)).toContain(
+    "/reports/2/results",
+  );
+  expect(mock.history.post).toHaveLength(0);
 });
 
 it("shows execution results when opening a report URL directly", async () => {

@@ -1,9 +1,10 @@
 import { Component } from 'react'
-import type { ReactNode } from 'react'
+import type { AriaAttributes, ReactNode } from 'react'
 import type { CustomField } from '../types/reportDefinition'
 import './customComponent.scss'
 
-export interface CustomComponentProps<TField extends CustomField<unknown>> {
+export interface CustomComponentProps<TField extends CustomField<unknown>>
+  extends Pick<AriaAttributes, 'aria-invalid' | 'aria-describedby'> {
   field: TField
   onChange: (value: TField['value']) => void
 }

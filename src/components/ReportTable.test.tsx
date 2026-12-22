@@ -28,7 +28,7 @@ it('renders report columns and rows', () => {
     .toEqual(['Title', 'Category', 'Date', 'Summary'])
   expect(table.getByRole('rowheader', { name: reports[0].title })).toBeInTheDocument()
   expect(table.getByRole('link', { name: reports[0].title }))
-    .toHaveAttribute('href', `/reports/${reports[0].id}`)
+    .toHaveAttribute('href', `/reports/${reports[0].id}/input`)
   expect(table.getByRole('cell', { name: reports[0].category })).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Reports table' })).toHaveAttribute('tabindex', '0')
 })

@@ -28,7 +28,8 @@ npm run preview
 ## How it works
 
 - `/` displays reports in a table with title, category, date and summary columns. Enter a report name above the table and select Search (or press Enter) to filter locally by case-insensitive partial title. An empty search shows all reports. The table scrolls horizontally on narrow screens.
-- `/reports/:id` reads the matching report definition from local JSON and renders editable fields based on each field's `dataType`, without an API request. Unknown IDs show "Report not found".
+- Selecting a report title opens `/reports/:id/input`, rendered by [InputPage](src/pages/InputPage.tsx). It has three text fields and an always-enabled Submit button. Validation runs only on submission: at least two fields must each contain more than five characters. Failed validation highlights short fields in red and shows an error above the fields, without navigating or requesting results. Error feedback remains until the next submission. Successful validation opens the report's execution results at `/reports/:id`; input values are not saved or sent.
+- Existing `/reports/:id` URLs remain available for execution results.
 - [src/api/reports.ts](src/api/reports.ts) exposes the typed `getReports` function.
 - [src/api/client.ts](src/api/client.ts) configures the shared Axios client.
 - [src/data/reports.json](src/data/reports.json) contains the example data.

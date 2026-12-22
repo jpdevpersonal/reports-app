@@ -10,6 +10,8 @@ export default class CustomText extends CustomComponent<string, FieldTypeMap['st
         name={field.id}
         type="text"
         value={field.value}
+        aria-invalid={this.props['aria-invalid']}
+        aria-describedby={this.props['aria-describedby']}
         onChange={(event) => onChange(event.target.value)}
       />
     )

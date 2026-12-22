@@ -58,7 +58,7 @@ export default function ReportTable({ reports }: ReportTableProps) {
               {filteredReports.map((report) => (
                 <tr key={report.id}>
                   <th scope="row">
-                    <Link to={`/reports/${report.id}`}>{report.title}</Link>
+                    <Link to={`/reports/${report.id}/input`}>{report.title}</Link>
                   </th>
                   <td>{report.category}</td>
                   <td>

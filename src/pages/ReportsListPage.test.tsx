@@ -69,7 +69,7 @@ describe('ReportsListPage', () => {
       const row = within(rows[index])
       expect(row.getByRole('rowheader')).toHaveTextContent(report.title)
       expect(row.getByRole('link', { name: report.title }))
-        .toHaveAttribute('href', `/reports/${report.id}`)
+        .toHaveAttribute('href', `/reports/${report.id}/input`)
       expect(row.getByRole('cell', { name: report.category })).toBeInTheDocument()
       expect(row.getByRole('cell', { name: report.date })).toBeInTheDocument()
       expect(row.getByRole('cell', { name: report.summary })).toBeInTheDocument()
